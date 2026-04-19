@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}StarCook — Khám Phá Ẩm Thực Toàn Cầu{% endblock %}
+
+{% block content %}
+
+<!-- ═══ HERO ═══ -->
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge">✨ Hơn 170+ công thức từ 33 quốc gia</div>
+      <h1>Khám Phá Ẩm Thực<br><span>Toàn Cầu</span></h1>
+      <p>Công thức nấu ăn từ khắp nơi trên thế giới, được chọn lọc kỹ lưỡng với hướng dẫn chi tiết từng bước</p>
+      <div class="hero-actions">
+        <a href="#search" class="btn btn-primary" onclick="scrollToSearch(event)">Tìm món ăn ngay</a>
+        {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('register') }}" class="btn btn-outline">Tham gia miễn phí</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll"><span></span></div>
+</section>
+
+<!-- ═══ SEARCH ═══ -->
+<section class="search-section" id="search">
+  <div class="container">
+    <div class="search-header">
+      <h2>Tìm kiếm món ăn</h2>
+      <p>Lọc theo quốc gia, tên món và lượng calo</p>
+    </div>
+    <form class="search-filters" method="GET" action="{{ url_for('index') }}#recipes">
+      <div class="filter-group">
+        <label>Từ khóa</label>
+        <div class="search-input-wrap">
+          <input type="text" name="q" value="{{ q }}" placeholder="Tìm tên món ăn...">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Quốc gia</label>
+        <select name="country">
+          <option value="">Tất cả ({{ total_all }} món)</option>
+          {% for c, label in country_list %}
+          <option value="{{ c }}" {% if country==c %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Calo (kcal)</label>
+        <div class="calorie-input">
+          <input type="number" name="cal_min" value="{{ cal_min }}" placeholder="Từ" min="0">
+          <span>–</span>
+          <input type="number" name="cal_max" value="{{ cal_max }}" placeholder="Đến" min="0">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Tìm kiếm
+      </button>
+    </form>
+    <div class="quick-filters">
+      <span>Tìm nhanh:</span>
+      <a href="?quick=low-calorie#recipes" class="quick-tag {% if quick=='low-calorie' %}active{% endif %}">🥗 Ít calo (&lt;300)</a>
+      <a href="?country=vietnam#recipes"   class="quick-tag {% if country=='vietnam' %}active{% endif %}">🇻🇳 Món Việt</a>
+      <a href="?country=thailand#recipes"  class="quick-tag {% if country=='thailand' %}active{% endif %}">🇹🇭 Thái Lan</a>
+      <a href="?country=japan#recipes"     class="quick-tag {% if country=='japan' %}active{% endif %}">🇯🇵 Nhật Bản</a>
+      <a href="?quick=healthy#recipes"     class="quick-tag {% if quick=='healthy' %}active{% endif %}">💪 Healthy</a>
+      <a href="{{ url_for('index') }}#recipes" class="quick-tag {% if not q and not country and not cal_min and not cal_max and not quick %}active{% endif %}">🍽️ Tất cả</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ RECIPES GRID ═══ -->
+<section class="recipes-section" id="recipes">
+  <div class="container">
+    <div class="recipes-header">
+      <div>
+        <h2>{% if q or region or country or cal_min or cal_max or quick %}Kết quả tìm kiếm{% else %}Tất cả công thức{% endif %}</h2>
+        <p class="recipes-count">Tìm thấy <strong>{{ total }}</strong> món ăn</p>
+      </div>
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('recipe_new') }}" class="btn btn-primary btn-sm">+ Thêm công thức</a>
+      {% endif %}
+    </div>
+
+    {% if recipes %}
+    <div class="recipes-grid" id="recipes-grid">
+      {% for r in recipes %}
+      <article class="recipe-card" data-id="{{ r.id }}">
+        <a href="{{ url_for('recipe_detail', id=r.id) }}" class="card-img-wrap">
+          <img src="{{ r.image or 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=600' }}"
+               alt="{{ r.name }}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=600'">
+          <div class="card-overlay">
+            <span class="card-view">Xem công thức →</span>
+          </div>
+        </a>
+        <div class="card-body">
+          <div class="card-meta">
+            {% if r.region %}
+            <span class="tag tag-region">📍 {{ r.region }}</span>
+            {% endif %}
+            {% if r.country %}
+            <span class="tag tag-country">{{ country_flag.get(r.country, '🌍') }} {{ r.country|title }}</span>
+            {% endif %}
+            <span class="tag tag-cal">🔥 {{ r.calories }} kcal</span>
+          </div>
+          <h3 class="recipe-title">
+            <a href="{{ url_for('recipe_detail', id=r.id) }}">{{ r.name }}</a>
+          </h3>
+          <p class="recipe-desc">{{ r.description[:80] }}{% if r.description|length > 80 %}…{% endif %}</p>
+          <div class="card-footer">
+            <div class="card-stats">
+              <span>⏱ {{ r.time }}</span>
+              <span>👥 {{ r.servings }}</span>
+            </div>
+            <a href="{{ url_for('recipe_detail', id=r.id) }}" class="card-btn">Xem →</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🍽️</div>
+      <h3>Không tìm thấy món ăn</h3>
+      <p>Thử thay đổi từ khóa hoặc bộ lọc tìm kiếm</p>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Xem tất cả</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function scrollToSearch(e) {
+  e.preventDefault();
+  document.getElementById('search').scrollIntoView({behavior:'smooth'});
+}
+</script>
+{% endblock %}

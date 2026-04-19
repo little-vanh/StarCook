@@ -1,0 +1,343 @@
+{% extends 'base.html' %}
+{% block title %}Tài liệu API — StarCook{% endblock %}
+
+{% block content %}
+<div class="api-page">
+  <div class="container">
+    <div class="api-hero">
+      <h1>📡 StarCook REST API</h1>
+      <p>Tích hợp dữ liệu công thức nấu ăn vào ứng dụng của bạn</p>
+      <div class="api-base">
+        <span>Base URL:</span>
+        <code>http://localhost:5000</code>
+      </div>
+    </div>
+
+    <div class="api-layout">
+      <!-- SIDEBAR -->
+      <nav class="api-nav">
+        <div class="api-nav-title">Endpoints</div>
+        <a href="#auth">🔐 Xác thực</a>
+        <a href="#recipes-get">📋 Lấy danh sách</a>
+        <a href="#recipe-detail">🔍 Chi tiết</a>
+        <a href="#recipe-create">➕ Tạo mới</a>
+        <a href="#recipe-update">✏️ Cập nhật</a>
+        <a href="#recipe-delete">🗑️ Xóa</a>
+        <a href="#stats">📊 Thống kê</a>
+        <a href="#postman">🟠 Postman</a>
+      </nav>
+
+      <!-- CONTENT -->
+      <div class="api-content">
+
+        <!-- AUTH -->
+        <section id="auth" class="api-section">
+          <h2>🔐 Xác thực</h2>
+          <p>API sử dụng session cookie. Đăng nhập qua <code>/api/auth/login</code> để nhận cookie, sau đó gửi kèm cookie trong các request yêu cầu xác thực.</p>
+
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-post">POST</span>
+              <code>/api/auth/login</code>
+            </div>
+            <p>Đăng nhập và nhận session cookie</p>
+            <div class="code-block">
+              <div class="code-label">Request Body (JSON)</div>
+              <pre>{
+  "username": "admin",
+  "password": "admin123"
+}</pre>
+            </div>
+            <div class="code-block">
+              <div class="code-label">Response 200</div>
+              <pre>{
+  "message": "Đăng nhập thành công",
+  "user": {
+    "id": 1,
+    "username": "admin",
+    "email": "admin@starcook.vn",
+    "is_admin": true
+  }
+}</pre>
+            </div>
+          </div>
+
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-post">POST</span>
+              <code>/api/auth/register</code>
+            </div>
+            <p>Đăng ký tài khoản mới</p>
+            <div class="code-block">
+              <div class="code-label">Request Body (JSON)</div>
+              <pre>{
+  "username": "newuser",
+  "email": "user@example.com",
+  "password": "password123"
+}</pre>
+            </div>
+          </div>
+
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-get">GET</span>
+              <code>/api/me</code>
+              <span class="badge-auth">🔐 Yêu cầu đăng nhập</span>
+            </div>
+            <p>Lấy thông tin người dùng hiện tại</p>
+          </div>
+
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-post">POST</span>
+              <code>/api/auth/logout</code>
+              <span class="badge-auth">🔐 Yêu cầu đăng nhập</span>
+            </div>
+            <p>Đăng xuất</p>
+          </div>
+        </section>
+
+        <!-- GET RECIPES -->
+        <section id="recipes-get" class="api-section">
+          <h2>📋 Lấy danh sách công thức</h2>
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-get">GET</span>
+              <code>/api/recipes</code>
+            </div>
+            <p>Lấy danh sách công thức với phân trang và lọc</p>
+            <table class="params-table">
+              <thead><tr><th>Tham số</th><th>Kiểu</th><th>Mô tả</th></tr></thead>
+              <tbody>
+                <tr><td><code>q</code></td><td>string</td><td>Từ khóa tìm kiếm tên món</td></tr>
+                <tr><td><code>region</code></td><td>string</td><td>mien-bac, mien-trung, mien-nam</td></tr>
+                <tr><td><code>country</code></td><td>string</td><td>viet-nam, thai-lan, nhat-ban...</td></tr>
+                <tr><td><code>cal_min</code></td><td>integer</td><td>Calo tối thiểu</td></tr>
+                <tr><td><code>cal_max</code></td><td>integer</td><td>Calo tối đa</td></tr>
+                <tr><td><code>page</code></td><td>integer</td><td>Trang (mặc định: 1)</td></tr>
+                <tr><td><code>limit</code></td><td>integer</td><td>Số kết quả/trang (mặc định: 10)</td></tr>
+              </tbody>
+            </table>
+            <div class="code-block">
+              <div class="code-label">Ví dụ</div>
+              <pre>GET /api/recipes?country=viet-nam&amp;cal_max=400&amp;page=1&amp;limit=5</pre>
+            </div>
+            <div class="code-block">
+              <div class="code-label">Response 200</div>
+              <pre>{
+  "data": [
+    {
+      "id": 1,
+      "name": "Phở bò Hà Nội",
+      "description": "Món ăn truyền thống...",
+      "region": "mien-bac",
+      "country": "viet-nam",
+      "calories": 450,
+      "time": "120 phút",
+      "servings": "4 người",
+      "image": "https://...",
+      "author": "admin",
+      "created_at": "2024-01-01T00:00:00"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 5,
+    "total": 26,
+    "pages": 6
+  }
+}</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- DETAIL -->
+        <section id="recipe-detail" class="api-section">
+          <h2>🔍 Chi tiết công thức</h2>
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-get">GET</span>
+              <code>/api/recipes/{id}</code>
+            </div>
+            <p>Lấy chi tiết một công thức (bao gồm nguyên liệu và các bước)</p>
+            <div class="code-block">
+              <div class="code-label">Response 200</div>
+              <pre>{
+  "id": 1,
+  "name": "Phở bò Hà Nội",
+  "calories": 450,
+  "ingredients": [
+    "1kg xương ống bò",
+    "500g thịt bò nạm"
+  ],
+  "steps": [
+    "Ninh xương bò với hành, gừng...",
+    "Thái thịt bò mỏng, ướp gia vị"
+  ],
+  ...
+}</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- CREATE -->
+        <section id="recipe-create" class="api-section">
+          <h2>➕ Tạo công thức mới</h2>
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-post">POST</span>
+              <code>/api/recipes</code>
+              <span class="badge-auth">🔐 Yêu cầu đăng nhập</span>
+            </div>
+            <div class="code-block">
+              <div class="code-label">Request Body (JSON)</div>
+              <pre>{
+  "name": "Canh chua cá lóc",
+  "description": "Món canh chua miền Nam...",
+  "country": "viet-nam",
+  "region": "mien-nam",
+  "calories": 200,
+  "time": "40 phút",
+  "servings": "4 người",
+  "image": "https://...",
+  "video": "https://www.youtube.com/embed/...",
+  "ingredients": ["Cá lóc 500g", "Cà chua", "Thơm"],
+  "steps": ["Sơ chế nguyên liệu", "Nấu nước dùng"],
+  "is_public": true
+}</pre>
+            </div>
+            <div class="code-block">
+              <div class="code-label">Response 201</div>
+              <pre>{ "id": 27, "name": "Canh chua cá lóc", ... }</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- UPDATE -->
+        <section id="recipe-update" class="api-section">
+          <h2>✏️ Cập nhật công thức</h2>
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-put">PUT</span>
+              <code>/api/recipes/{id}</code>
+              <span class="badge-auth">🔐 Yêu cầu đăng nhập + chủ sở hữu</span>
+            </div>
+            <p>Cập nhật một hoặc nhiều trường. Chỉ gửi các trường cần thay đổi.</p>
+            <div class="code-block">
+              <div class="code-label">Request Body (JSON)</div>
+              <pre>{
+  "calories": 250,
+  "time": "35 phút"
+}</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- DELETE -->
+        <section id="recipe-delete" class="api-section">
+          <h2>🗑️ Xóa công thức</h2>
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-delete">DELETE</span>
+              <code>/api/recipes/{id}</code>
+              <span class="badge-auth">🔐 Yêu cầu đăng nhập + chủ sở hữu</span>
+            </div>
+            <div class="code-block">
+              <div class="code-label">Response 200</div>
+              <pre>{ "message": "Đã xóa công thức \"Canh chua cá lóc\"" }</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- STATS -->
+        <section id="stats" class="api-section">
+          <h2>📊 Thống kê</h2>
+          <div class="endpoint">
+            <div class="endpoint-header">
+              <span class="method method-get">GET</span>
+              <code>/api/stats</code>
+            </div>
+            <div class="code-block">
+              <div class="code-label">Response 200</div>
+              <pre>{
+  "total_recipes": 26,
+  "total_users": 1,
+  "countries": 7
+}</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- POSTMAN -->
+        <section id="postman" class="api-section">
+          <h2>🟠 Hướng dẫn dùng Postman</h2>
+          <div class="postman-steps">
+            <div class="pm-step">
+              <div class="pm-num">1</div>
+              <div>
+                <h4>Bật Cookie Management</h4>
+                <p>Vào <strong>Settings → General</strong> → bật <strong>Automatically follow redirects</strong> và trong <strong>Cookie</strong> tab cho phép <code>localhost</code></p>
+              </div>
+            </div>
+            <div class="pm-step">
+              <div class="pm-num">2</div>
+              <div>
+                <h4>Đăng nhập lấy session</h4>
+                <p>Gửi <code>POST /api/auth/login</code> với body JSON. Postman sẽ tự lưu cookie session.</p>
+                <div class="code-block">
+                  <pre>POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}</pre>
+                </div>
+              </div>
+            </div>
+            <div class="pm-step">
+              <div class="pm-num">3</div>
+              <div>
+                <h4>Gọi các endpoint cần xác thực</h4>
+                <p>Postman sẽ tự gửi cookie. Chọn <strong>Cookies</strong> tab để kiểm tra <code>session</code> cookie.</p>
+              </div>
+            </div>
+            <div class="pm-step">
+              <div class="pm-num">4</div>
+              <div>
+                <h4>Tạo Environment</h4>
+                <p>Tạo variable <code>base_url = http://localhost:5000</code> để dễ dàng đổi URL khi deploy.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Smooth scroll for API nav
+document.querySelectorAll('.api-nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1);
+    document.getElementById(id)?.scrollIntoView({behavior:'smooth', block:'start'});
+    document.querySelectorAll('.api-nav a').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+  });
+});
+// Highlight on scroll
+const sections = document.querySelectorAll('.api-section');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) cur = s.id; });
+  document.querySelectorAll('.api-nav a').forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#'+cur);
+  });
+});
+</script>
+{% endblock %}

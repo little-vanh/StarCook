@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% block title %}{% if recipe %}Chỉnh sửa: {{ recipe.name }}{% else %}Thêm công thức mới{% endif %} — StarCook{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="container">
+    <div class="form-header">
+      <h1>{% if recipe %}✏️ Chỉnh sửa công thức{% else %}🍴 Thêm công thức mới{% endif %}</h1>
+      <a href="{{ url_for('index') }}" class="btn btn-ghost">← Quay lại</a>
+    </div>
+
+    <form method="POST" class="recipe-form" id="recipe-form">
+      <!-- BASIC INFO -->
+      <div class="form-card">
+        <div class="form-card-title">📋 Thông tin cơ bản</div>
+        <div class="form-group">
+          <label>Tên món ăn <span class="req">*</span></label>
+          <input type="text" name="name" value="{{ recipe.name if recipe else '' }}"
+                 placeholder="VD: Phở bò Hà Nội" required>
+        </div>
+        <div class="form-group">
+          <label>Mô tả</label>
+          <textarea name="description" rows="3"
+                    placeholder="Mô tả ngắn về món ăn...">{{ recipe.description if recipe else '' }}</textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quốc gia</label>
+            <select name="country">
+              <option value="">-- Chọn quốc gia --</option>
+              {% for slug, flag, name in [('viet-nam','🇻🇳','Việt Nam'),('thai-lan','🇹🇭','Thái Lan'),('trung-quoc','🇨🇳','Trung Quốc'),('han-quoc','🇰🇷','Hàn Quốc'),('nhat-ban','🇯🇵','Nhật Bản'),('y','🇮🇹','Ý'),('phap','🇫🇷','Pháp')] %}
+              <option value="{{ slug }}" {% if recipe and recipe.country==slug %}selected{% endif %}>{{ flag }} {{ name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Vùng miền (chỉ món VN)</label>
+            <select name="region">
+              <option value="">-- Không áp dụng --</option>
+              <option value="mien-bac" {% if recipe and recipe.region=='mien-bac' %}selected{% endif %}>Miền Bắc</option>
+              <option value="mien-trung" {% if recipe and recipe.region=='mien-trung' %}selected{% endif %}>Miền Trung</option>
+              <option value="mien-nam" {% if recipe and recipe.region=='mien-nam' %}selected{% endif %}>Miền Nam</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- NUTRITION + TIME -->
+      <div class="form-card">
+        <div class="form-card-title">📊 Thông số</div>
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label>Calo (kcal)</label>
+            <input type="number" name="calories" value="{{ recipe.calories if recipe else '' }}"
+                   placeholder="VD: 450" min="0">
+          </div>
+          <div class="form-group">
+            <label>Thời gian nấu</label>
+            <input type="text" name="time" value="{{ recipe.time if recipe else '' }}"
+                   placeholder="VD: 60 phút">
+          </div>
+          <div class="form-group">
+            <label>Phần ăn</label>
+            <input type="text" name="servings" value="{{ recipe.servings if recipe else '' }}"
+                   placeholder="VD: 4 người">
+          </div>
+        </div>
+      </div>
+
+      <!-- MEDIA -->
+      <div class="form-card">
+        <div class="form-card-title">🖼️ Hình ảnh & Video</div>
+        <div class="form-group">
+          <label>URL hình ảnh</label>
+          <input type="url" name="image" value="{{ recipe.image if recipe else '' }}"
+                 placeholder="https://...">
+          {% if recipe and recipe.image %}
+          <div class="img-preview-wrap">
+            <img id="img-preview" src="{{ recipe.image }}" alt="Preview" class="img-preview">
+          </div>
+          {% else %}
+          <div class="img-preview-wrap" style="display:none">
+            <img id="img-preview" src="" alt="Preview" class="img-preview">
+          </div>
+          {% endif %}
+        </div>
+        <div class="form-group">
+          <label>URL video YouTube (embed)</label>
+          <input type="url" name="video" value="{{ recipe.video if recipe else '' }}"
+                 placeholder="https://www.youtube.com/embed/...">
+        </div>
+      </div>
+
+      <!-- INGREDIENTS -->
+      <div class="form-card">
+        <div class="form-card-title">🥘 Nguyên liệu</div>
+        <div id="ingredients-list">
+          {% if recipe %}
+            {% for ing in recipe.get_ingredients() %}
+            <div class="list-item">
+              <input type="text" name="ingredients[]" value="{{ ing }}" placeholder="VD: 500g thịt bò">
+              <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="list-item">
+              <input type="text" name="ingredients[]" placeholder="VD: 500g thịt bò">
+              <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>
+            </div>
+          {% endif %}
+        </div>
+        <button type="button" class="btn btn-add-item" onclick="addItem('ingredients-list','ingredients[]','Nguyên liệu...')">
+          + Thêm nguyên liệu
+        </button>
+      </div>
+
+      <!-- STEPS -->
+      <div class="form-card">
+        <div class="form-card-title">📋 Các bước thực hiện</div>
+        <div id="steps-list">
+          {% if recipe %}
+            {% for step in recipe.get_steps() %}
+            <div class="list-item list-item-step">
+              <span class="step-badge">{{ loop.index }}</span>
+              <textarea name="steps[]" rows="2" placeholder="Mô tả bước thực hiện...">{{ step }}</textarea>
+              <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="list-item list-item-step">
+              <span class="step-badge">1</span>
+              <textarea name="steps[]" rows="2" placeholder="Mô tả bước thực hiện..."></textarea>
+              <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>
+            </div>
+          {% endif %}
+        </div>
+        <button type="button" class="btn btn-add-item" onclick="addStep()">+ Thêm bước</button>
+      </div>
+
+      <!-- VISIBILITY -->
+      <div class="form-card">
+        <div class="form-group form-group-check">
+          <label class="checkbox-label">
+            <input type="checkbox" name="is_public" {% if not recipe or recipe.is_public %}checked{% endif %}>
+            <span>Công khai (mọi người đều có thể xem)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+          {% if recipe %}💾 Lưu thay đổi{% else %}🚀 Đăng công thức{% endif %}
+        </button>
+        <a href="{{ url_for('index') }}" class="btn btn-ghost btn-lg">Hủy</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Image preview
+document.querySelector('input[name="image"]').addEventListener('input', function() {
+  const wrap = document.querySelector('.img-preview-wrap');
+  const img  = document.getElementById('img-preview');
+  if (this.value) { img.src = this.value; wrap.style.display='block'; }
+  else { wrap.style.display='none'; }
+});
+
+function addItem(listId, name, ph) {
+  const list = document.getElementById(listId);
+  const div  = document.createElement('div');
+  div.className = 'list-item';
+  div.innerHTML = `<input type="text" name="${name}" placeholder="${ph}">
+    <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>`;
+  list.appendChild(div);
+}
+
+function addStep() {
+  const list  = document.getElementById('steps-list');
+  const count = list.querySelectorAll('.list-item-step').length + 1;
+  const div   = document.createElement('div');
+  div.className = 'list-item list-item-step';
+  div.innerHTML = `<span class="step-badge">${count}</span>
+    <textarea name="steps[]" rows="2" placeholder="Mô tả bước thực hiện..."></textarea>
+    <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>`;
+  list.appendChild(div);
+}
+
+function removeItem(btn) {
+  const item = btn.closest('.list-item');
+  if (item.parentElement.querySelectorAll('.list-item').length > 1) {
+    item.remove();
+    // renumber steps
+    document.querySelectorAll('.step-badge').forEach((b,i) => b.textContent = i+1);
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}{{ recipe.name }} — StarCook{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+  <div class="container">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb">
+      <a href="{{ url_for('index') }}">Trang chủ</a>
+      <span>/</span>
+      {% if recipe.country %}
+      <a href="{{ url_for('index') }}?country={{ recipe.country }}">
+        {% if recipe.country=='viet-nam' %}Việt Nam
+        {% elif recipe.country=='thai-lan' %}Thái Lan
+        {% elif recipe.country=='nhat-ban' %}Nhật Bản
+        {% elif recipe.country=='han-quoc' %}Hàn Quốc
+        {% elif recipe.country=='trung-quoc' %}Trung Quốc
+        {% elif recipe.country=='y' %}Ý
+        {% elif recipe.country=='phap' %}Pháp
+        {% else %}{{ recipe.country }}{% endif %}
+      </a>
+      <span>/</span>
+      {% endif %}
+      <span>{{ recipe.name }}</span>
+    </nav>
+
+    <div class="detail-layout">
+      <!-- LEFT: IMAGE + VIDEO -->
+      <div class="detail-media">
+        <div class="detail-img-wrap">
+          <img src="{{ recipe.image or 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=800' }}"
+               alt="{{ recipe.name }}"
+               onerror="this.src='https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=800'">
+        </div>
+        {% if recipe.video %}
+        <div class="video-wrap">
+          <h3>📹 Video hướng dẫn</h3>
+          <div class="iframe-wrap">
+            <iframe src="{{ recipe.video }}" frameborder="0" allowfullscreen loading="lazy"></iframe>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- RIGHT: INFO -->
+      <div class="detail-info">
+        <div class="detail-tags">
+          {% if recipe.region %}
+          <span class="tag tag-region">📍 {{ recipe.region }}</span>
+          {% endif %}
+          {% if recipe.country %}
+          <span class="tag tag-country">🌍 {{ recipe.country|title }}</span>
+          {% endif %}
+        </div>
+
+        <h1 class="detail-title">{{ recipe.name }}</h1>
+        <p class="detail-desc">{{ recipe.description }}</p>
+
+        <div class="detail-stats">
+          <div class="stat-item">
+            <div class="stat-icon">🔥</div>
+            <div class="stat-val">{{ recipe.calories }}</div>
+            <div class="stat-label">Calo</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-icon">⏱️</div>
+            <div class="stat-val">{{ recipe.time }}</div>
+            <div class="stat-label">Thời gian</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-icon">👥</div>
+            <div class="stat-val">{{ recipe.servings }}</div>
+            <div class="stat-label">Phần ăn</div>
+          </div>
+        </div>
+
+        <!-- INGREDIENTS -->
+        <div class="detail-section">
+          <h2 class="section-title">🥘 Nguyên liệu</h2>
+          <ul class="ingredients-list">
+            {% for ing in recipe.get_ingredients() %}
+            <li>
+              <span class="ing-dot"></span>
+              {{ ing }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- STEPS -->
+        <div class="detail-section">
+          <h2 class="section-title">📋 Các bước thực hiện</h2>
+          <ol class="steps-list">
+            {% for step in recipe.get_steps() %}
+            <li>
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-text">{{ step }}</span>
+            </li>
+            {% endfor %}
+          </ol>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="detail-actions">
+          {% if current_user.is_authenticated and (current_user.id == recipe.user_id or current_user.is_admin) %}
+          <a href="{{ url_for('recipe_edit', id=recipe.id) }}" class="btn btn-outline">✏️ Chỉnh sửa</a>
+          <form method="POST" action="{{ url_for('recipe_delete', id=recipe.id) }}"
+                onsubmit="return confirm('Xóa công thức này?')">
+            <button type="submit" class="btn btn-danger">🗑️ Xóa</button>
+          </form>
+          {% endif %}
+          <a href="{{ url_for('index') }}" class="btn btn-ghost">← Quay lại</a>
+        </div>
+
+        <div class="detail-meta">
+          <span>Đăng bởi <strong>{{ recipe.author.username }}</strong></span>
+          <span>{{ recipe.created_at.strftime('%d/%m/%Y') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RELATED -->
+    {% if related %}
+    <section class="related-section">
+      <h2>🍽️ Món tương tự</h2>
+      <div class="related-grid">
+        {% for r in related %}
+        <a href="{{ url_for('recipe_detail', id=r.id) }}" class="related-card">
+          <img src="{{ r.image }}" alt="{{ r.name }}"
+               onerror="this.src='https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=400'">
+          <div class="related-info">
+            <h4>{{ r.name }}</h4>
+            <span>🔥 {{ r.calories }} kcal · ⏱ {{ r.time }}</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

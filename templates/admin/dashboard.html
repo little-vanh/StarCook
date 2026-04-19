@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Admin — Duyệt công thức — StarCook{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  <div class="container">
+
+    <!-- Header -->
+    <div class="admin-header">
+      <div>
+        <div class="admin-badge-label">⭐ Trang Admin</div>
+        <h1>Quản lý công thức</h1>
+      </div>
+      <a href="{{ url_for('index') }}" class="btn btn-ghost">← Về trang chủ</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="admin-stats">
+      <div class="stat-card stat-pending">
+        <div class="stat-num">{{ stats.pending }}</div>
+        <div class="stat-lbl">⏳ Chờ duyệt</div>
+      </div>
+      <div class="stat-card stat-approved">
+        <div class="stat-num">{{ stats.approved }}</div>
+        <div class="stat-lbl">✅ Đã duyệt</div>
+      </div>
+      <div class="stat-card stat-rejected">
+        <div class="stat-num">{{ stats.rejected }}</div>
+        <div class="stat-lbl">❌ Từ chối</div>
+      </div>
+      <div class="stat-card stat-users">
+        <div class="stat-num">{{ stats.users }}</div>
+        <div class="stat-lbl">👤 Người dùng</div>
+      </div>
+    </div>
+
+    <!-- Pending list -->
+    <div class="admin-section">
+      <h2>⏳ Công thức chờ duyệt
+        {% if stats.pending > 0 %}
+        <span class="badge-count">{{ stats.pending }}</span>
+        {% endif %}
+      </h2>
+
+      {% if pending %}
+      <div class="pending-list">
+        {% for recipe in pending %}
+        <div class="pending-card">
+          <!-- Image -->
+          <div class="pending-img">
+            <img src="{{ recipe.image or 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=300' }}"
+                 alt="{{ recipe.name }}"
+                 onerror="this.src='https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=300'">
+          </div>
+
+          <!-- Info -->
+          <div class="pending-info">
+            <div class="pending-meta">
+              <span class="tag tag-country">🌍 {{ recipe.country|title }}</span>
+              {% if recipe.region %}<span class="tag tag-region">📍 {{ recipe.region }}</span>{% endif %}
+              <span class="tag tag-cal">🔥 {{ recipe.calories }} kcal</span>
+              <span class="tag">⏱ {{ recipe.time }}</span>
+            </div>
+            <h3>{{ recipe.name }}</h3>
+            <p class="pending-desc">{{ recipe.description[:120] }}{% if recipe.description|length > 120 %}…{% endif %}</p>
+            <div class="pending-by">
+              Gửi bởi <strong>{{ recipe.author.username }}</strong>
+              · {{ recipe.created_at.strftime('%d/%m/%Y %H:%M') }}
+            </div>
+
+            <!-- Preview ingredients -->
+            <div class="pending-ingredients">
+              <strong>Nguyên liệu:</strong>
+              {{ recipe.get_ingredients()[:3]|join(', ') }}
+              {% if recipe.get_ingredients()|length > 3 %}
+              <span class="text-muted">+{{ recipe.get_ingredients()|length - 3 }} nữa</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="pending-actions">
+            <a href="{{ url_for('recipe_detail', id=recipe.id) }}" target="_blank"
+               class="btn btn-ghost btn-sm">👁 Xem trước</a>
+
+            <!-- Approve -->
+            <form method="POST" action="{{ url_for('admin_approve', id=recipe.id) }}">
+              <button type="submit" class="btn btn-approve">✅ Duyệt</button>
+            </form>
+
+            <!-- Reject with reason -->
+            <button class="btn btn-reject" onclick="showReject({{ recipe.id }})">❌ Từ chối</button>
+
+            <!-- Reject form (hidden) -->
+            <form method="POST" action="{{ url_for('admin_reject', id=recipe.id) }}"
+                  id="reject-form-{{ recipe.id }}" class="reject-form" style="display:none">
+              <textarea name="reason" placeholder="Lý do từ chối (tùy chọn)..." rows="2"></textarea>
+              <div class="reject-btns">
+                <button type="submit" class="btn btn-reject btn-sm">Xác nhận từ chối</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="hideReject({{ recipe.id }})">Hủy</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🎉</div>
+        <h3>Không có công thức nào chờ duyệt</h3>
+        <p>Tất cả công thức đã được xử lý.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showReject(id) {
+  document.getElementById('reject-form-' + id).style.display = 'block';
+}
+function hideReject(id) {
+  document.getElementById('reject-form-' + id).style.display = 'none';
+}
+</script>
+{% endblock %}

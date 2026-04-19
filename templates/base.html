@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}StarCook — Công Thức Nấu Ăn{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<header class="header" id="site-header">
+  <div class="container">
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" class="logo">
+        <svg width="38" height="38" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="18" fill="#e8572a" opacity="0.18"/>
+          <path d="M20 6L24.5 14 33 15 26.5 21 28.5 30 20 25.5 11.5 30 13.5 21 7 15 15.5 14Z" fill="#e8572a"/>
+        </svg>
+        <span>StarCook</span>
+      </a>
+      <ul class="menu">
+        <li><a href="{{ url_for('index') }}" {% if request.endpoint=='index' %}class="active"{% endif %}>Trang chủ</a></li>
+        <li><a href="{{ url_for('index') }}#recipes">Công thức</a></li>
+        {% if current_user.is_authenticated %}
+          {% if current_user.is_admin %}
+          <li>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn-nav btn-admin">
+              ⭐ Admin
+              {% set pending_count = namespace(n=0) %}
+              {# badge sẽ load qua JS #}
+            </a>
+          </li>
+          {% endif %}
+          <li><a href="{{ url_for('recipe_new') }}" class="btn-nav btn-add">+ Thêm món</a></li>
+          <li><a href="{{ url_for('profile') }}" class="btn-nav btn-profile">👤 {{ current_user.username }}</a></li>
+          <li><a href="{{ url_for('logout') }}" class="btn-nav btn-logout">Đăng xuất</a></li>
+        {% else %}
+          <li><a href="{{ url_for('login') }}" class="btn-login">Đăng nhập</a></li>
+          <li><a href="{{ url_for('register') }}" class="btn-register">Đăng ký</a></li>
+        {% endif %}
+      </ul>
+      <button class="menu-toggle" onclick="toggleMenu()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<!-- ─── FLASH MESSAGES ─── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-wrapper">
+    {% for cat, msg in messages %}
+    <div class="flash flash-{{ cat }}">
+      <span>{{ msg }}</span>
+      <button onclick="this.parentElement.remove()">×</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ─── MAIN CONTENT ─── -->
+{% block content %}{% endblock %}
+
+<!-- ─── FOOTER ─── -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a href="{{ url_for('index') }}" class="footer-logo">
+          <svg width="32" height="32" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="18" fill="#e8572a" opacity="0.18"/>
+            <path d="M20 6L24.5 14 33 15 26.5 21 28.5 30 20 25.5 11.5 30 13.5 21 7 15 15.5 14Z" fill="#e8572a"/>
+          </svg>
+          <span>StarCook</span>
+        </a>
+        <p class="footer-desc">Khám phá ẩm thực toàn cầu với hơn 26+ công thức chọn lọc.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Khám phá</h4>
+        <ul>
+          <li><a href="{{ url_for('index') }}?country=vietnam">🇻🇳 Món Việt Nam</a></li>
+          <li><a href="{{ url_for('index') }}?country=japan">🇯🇵 Món Nhật</a></li>
+          <li><a href="{{ url_for('index') }}?country=thailand">🇹🇭 Món Thái</a></li>
+          <li><a href="{{ url_for('index') }}?country=korea">🇰🇷 Hàn Quốc</a></li>
+          <li><a href="{{ url_for('index') }}?quick=low-calorie">🥗 Ít calo</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>API</h4>
+        <ul>
+          <li><a href="{{ url_for('api_docs') }}">Tài liệu API</a></li>
+          <li><a href="/api/recipes">GET /api/recipes</a></li>
+          <li><a href="/api/stats">GET /api/stats</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Tài khoản</h4>
+        <ul>
+          {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('profile') }}">Hồ sơ của tôi</a></li>
+          <li><a href="{{ url_for('recipe_new') }}">Thêm công thức</a></li>
+          <li><a href="{{ url_for('logout') }}">Đăng xuất</a></li>
+          {% else %}
+          <li><a href="{{ url_for('login') }}">Đăng nhập</a></li>
+          <li><a href="{{ url_for('register') }}">Đăng ký</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2024 StarCook. Tất cả công thức được chia sẻ với tình yêu ẩm thực.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

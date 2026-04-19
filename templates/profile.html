@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Hồ sơ — {{ current_user.username }} — StarCook{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+  <div class="container">
+    <div class="profile-header">
+      <div class="profile-avatar">
+        {{ current_user.username[0].upper() }}
+      </div>
+      <div class="profile-info">
+        <h1>{{ current_user.username }}</h1>
+        <p class="profile-email">{{ current_user.email }}</p>
+        {% if current_user.bio %}
+        <p class="profile-bio">{{ current_user.bio }}</p>
+        {% endif %}
+        <div class="profile-meta">
+          <span>📅 Tham gia {{ current_user.created_at.strftime('%d/%m/%Y') }}</span>
+          <span>🍽️ {{ recipes|length }} công thức</span>
+          {% if current_user.is_admin %}<span class="admin-badge">⭐ Admin</span>{% endif %}
+        </div>
+      </div>
+      <div class="profile-actions">
+        <a href="{{ url_for('recipe_new') }}" class="btn btn-primary">+ Thêm công thức</a>
+        <a href="{{ url_for('logout') }}" class="btn btn-ghost">Đăng xuất</a>
+      </div>
+    </div>
+
+    <div class="profile-content">
+      <h2>Công thức của tôi ({{ recipes|length }})</h2>
+      {% if recipes %}
+      <div class="recipes-grid">
+        {% for r in recipes %}
+        <article class="recipe-card">
+          <a href="{{ url_for('recipe_detail', id=r.id) }}" class="card-img-wrap">
+            <img src="{{ r.image or 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=600' }}"
+                 alt="{{ r.name }}" loading="lazy"
+                 onerror="this.src='https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=600'">
+            {% if not r.is_public %}
+            <div class="private-badge">🔒 Riêng tư</div>
+            {% endif %}
+          </a>
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="tag tag-cal">🔥 {{ r.calories }} kcal</span>
+              <span class="tag">⏱ {{ r.time }}</span>
+            </div>
+            <h3 class="recipe-title">
+              <a href="{{ url_for('recipe_detail', id=r.id) }}">{{ r.name }}</a>
+            </h3>
+            <p class="recipe-desc">{{ r.description[:70] }}{% if r.description|length > 70 %}…{% endif %}</p>
+            <div class="card-footer">
+              <div class="card-stats">
+                <span>{{ r.created_at.strftime('%d/%m/%Y') }}</span>
+                {% if r.status == 'pending' %}
+                <span class="status-badge status-pending">⏳ Chờ duyệt</span>
+                {% elif r.status == 'rejected' %}
+                <span class="status-badge status-rejected" title="{{ r.reject_reason }}">❌ Từ chối</span>
+                {% endif %}
+              </div>
+              <div class="card-btns">
+                <a href="{{ url_for('recipe_edit', id=r.id) }}" class="card-btn card-btn-edit">✏️ Sửa</a>
+                <form method="POST" action="{{ url_for('recipe_delete', id=r.id) }}" style="display:inline"
+                      onsubmit="return confirm('Xóa công thức này?')">
+                  <button type="submit" class="card-btn card-btn-delete">🗑️</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🍳</div>
+        <h3>Chưa có công thức nào</h3>
+        <p>Hãy chia sẻ công thức đầu tiên của bạn!</p>
+        <a href="{{ url_for('recipe_new') }}" class="btn btn-primary">+ Thêm công thức</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
