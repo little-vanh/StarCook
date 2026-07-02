@@ -46,6 +46,14 @@ starcook/
 
 ## Công nghệ sử dụng
 
+## Công nghệ sử dụng
+
 - Flask
+- REST API
+- JSON
 - SQLite
+- SQLAlchemy
+- Flask-Login
+- Flask-WTF
+- Session/Cookie Authentication
 - HTML / CSS / JavaScript
