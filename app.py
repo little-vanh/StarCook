@@ -13,7 +13,7 @@ def load_recipes_data():
         return json.load(f)
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'starcook-secret-2024'
+app.config['SECRET_KEY'] = 'starcook-secret'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///starcook.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
